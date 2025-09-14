@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Vicky's Karaoke Quest">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23ff6b6b'/><text y='70' x='50' text-anchor='middle' font-size='60'>👺</text></svg>">
+    <title>Vicky's Tokyo Karaoke Adventure - Mobile</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        
+        body {
+            font-family: 'Comic Sans MS', cursive;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            color: white;
+            position: fixed;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh; /* Dynamic viewport height for mobile */
+        }
+        
+        .game-container {
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            position: relative;
+            touch-action: none;
+        }
+        
+        .hud {
+            position: fixed;
+            top: env(safe-area-inset-top, 10px);
+            left: env(safe-area-inset-left, 10px);
+            right: env(safe-area-inset-right, 10px);
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .stats {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 8px 12px;
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            display: flex;
+            gap: 15px;
+            font-size: 0.9em;
+            flex-shrink: 0;
+        }
+        
+        .stat {
+            text-align: center;
+            font-size: 0.8em;
+        }
+        
+        .stat-value {
+            font-weight: bold;
+            color: #4ecdc4;
+            font-size: 1em;
+        }
+        
+        .instructions {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 6px 10px;
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+            font-size: 0.7em;
+            max-width: 200px;
+        }
+        
+        .mobile-controls {
+            position: fixed;
+            bottom: env(safe-area-inset-bottom, 20px);
+            left: env(safe-area-inset-left, 20px);
+            right: env(safe-area-inset-right, 20px);
+            z-index: 150;
+            display: flex;
+            justify-content: space-between;
+            align-items: end;
+        }
+        
+        .dpad {
+            width: 120px;
+            height: 120px;
+            position: relative;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 60px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .dpad-button {
+            position: absolute;
+            width: 35px;
+            height: 35px;
+            background: linear-gradient(45deg, #ff6b6b, #ffd93d);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            touch-action: manipulation;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+        }
+        
+        .dpad-up { top: 5px; left: 42.5px; }
+        .dpad-down { bottom: 5px; left: 42.5px; }
+        .dpad-left { left: 5px; top: 42.5px; }
+        .dpad-right { right: 5px; top: 42.5px; }
+        
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .action-button {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            touch-action: manipulation;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(78, 205, 196, 0.3);
+        }
+        
+        .game-world {
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            position: relative;
+            background: linear-gradient(45deg, #2c1810 0%, #1a1a2e 50%, #16213e 100%);
+            overflow: hidden;
+        }
+        
+        .street {
+            position: absolute;
+            background: #333;
+            border: 1px solid #555;
+        }
+        
+        .street.horizontal {
+            height: 30px;
+            width: 100%;
+        }
+        
+        .street.vertical {
+            width: 30px;
+            height: 100%;
+        }
+        
+        .building {
+            position: absolute;
+            background: linear-gradient(45deg, #4a4a4a, #2a2a2a);
+            border: 2px solid #666;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            text-align: center;
+            font-size: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            touch-action: manipulation;
+            padding: 4px;
+        }
+        
+        .building:active {
+            transform: scale(0.95);
+        }
+        
+        .building.karaoke {
+            background: linear-gradient(45deg, #ff6b6b, #ff8e53);
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7);
+            box-shadow: 0 2px 10px rgba(255, 107, 107, 0.3);
+        }
+        
+        .character {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            font-size: 22px;
+            transition: all 0.1s ease;
+            z-index: 50;
+            text-align: center;
+            line-height: 30px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(5px);
+            touch-action: none;
+        }
+        
+        .npc {
+            position: absolute;
+            width: 28px;
+            height: 28px;
+            font-size: 20px;
+            text-align: center;
+            line-height: 28px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            z-index: 40;
+            touch-action: manipulation;
+        }
+        
+        .npc:active {
+            transform: scale(1.1);
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        .dialogue-box {
+            position: fixed;
+            bottom: env(safe-area-inset-bottom, 10px);
+            left: env(safe-area-inset-left, 10px);
+            right: env(safe-area-inset-right, 10px);
+            background: rgba(0, 0, 0, 0.95);
+            border: 2px solid #ffd93d;
+            border-radius: 15px;
+            padding: 15px;
+            z-index: 200;
+            backdrop-filter: blur(10px);
+            display: none;
+            max-height: 40vh;
+            overflow-y: auto;
+        }
+        
+        .dialogue-speaker {
+            font-weight: bold;
+            color: #ffd93d;
+            margin-bottom: 8px;
+            font-size: 1em;
+        }
+        
+        .dialogue-text {
+            font-size: 0.9em;
+            line-height: 1.3;
+            margin-bottom: 12px;
+        }
+        
+        .dialogue-options {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .dialogue-option {
+            background: linear-gradient(45deg, #ff6b6b, #ffd93d);
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 15px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: bold;
+            transition: all 0.2s ease;
+            font-size: 0.8em;
+            touch-action: manipulation;
+            flex: 1;
+            min-width: 120px;
+        }
+        
+        .dialogue-option:active {
+            transform: scale(0.95);
+        }
+        
+        .interaction-prompt {
+            position: absolute;
+            background: rgba(255, 217, 61, 0.95);
+            color: black;
+            padding: 3px 6px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: bold;
+            pointer-events: none;
+            transform: translateX(-50%);
+            animation: bounce 1s infinite;
+            z-index: 60;
+        }
+        
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateX(-50%) translateY(0); }
+            40% { transform: translateX(-50%) translateY(-3px); }
+            60% { transform: translateX(-50%) translateY(-1px); }
+        }
+        
+        .neon-sign {
+            position: absolute;
+            color: #ff6b6b;
+            font-weight: bold;
+            text-shadow: 0 0 5px #ff6b6b, 0 0 10px #ff6b6b, 0 0 15px #ff6b6b;
+            animation: neonFlicker 2s infinite alternate;
+            pointer-events: none;
+            font-size: 8px;
+            z-index: 30;
+        }
+        
+        @keyframes neonFlicker {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .mini-game {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            border: 3px solid #ffd93d;
+            border-radius: 20px;
+            padding: 20px;
+            z-index: 300;
+            display: none;
+            text-align: center;
+            width: 90vw;
+            max-width: 400px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        .rhythm-button {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 2px solid #ff6b6b;
+            background: linear-gradient(45deg, #ff6b6b, #ffd93d);
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 8px;
+            transition: all 0.1s ease;
+            touch-action: manipulation;
+        }
+        
+        .rhythm-button:active {
+            transform: scale(0.9);
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 15px;
+            background: #333;
+            border-radius: 8px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+            transition: width 0.3s ease;
+            border-radius: 8px;
+        }
+        
+        /* Button press effects */
+        .dpad-button:active, .action-button:active {
+            transform: scale(0.9);
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        /* Responsive layout for smaller screens */
+        @media (max-width: 375px) {
+            .stats {
+                font-size: 0.8em;
+                gap: 10px;
+                padding: 6px 8px;
+            }
+            
+            .building {
+                font-size: 9px;
+            }
+            
+            .dialogue-box {
+                padding: 12px;
+            }
+            
+            .dpad {
+                width: 100px;
+                height: 100px;
+            }
+            
+            .dpad-button {
+                width: 30px;
+                height: 30px;
+                font-size: 14px;
+            }
+            
+            .dpad-up, .dpad-down { left: 35px; }
+            .dpad-left, .dpad-right { top: 35px; }
+        }
+        
+        /* Vibration support indicator */
+        .vibration-support {
+            position: fixed;
+            top: 50px;
+            right: 10px;
+            background: rgba(76, 175, 80, 0.8);
+            color: white;
+            padding: 5px 8px;
+            border-radius: 5px;
+            font-size: 10px;
+            z-index: 90;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="hud">
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-value" id="happiness">❤️ 50</div>
+                    <div>Happy</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="skill">🎵 30</div>
+                    <div>Skill</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="reputation">⭐ 25</div>
+                    <div>Rep</div>
+                </div>
+            </div>
+            <div class="instructions">
+                Tap to move & interact with NPCs and karaoke bars!
+            </div>
+        </div>
+
+        <div class="vibration-support" id="vibrationSupport">📳 Haptic Feedback ON</div>
+
+        <div class="game-world" id="gameWorld">
+            <!-- Mobile-optimized Streets -->
+            <div class="street horizontal" style="top: 15%;"></div>
+            <div class="street horizontal" style="top: 40%;"></div>
+            <div class="street horizontal" style="top: 65%;"></div>
+            <div class="street vertical" style="left: 25%;"></div>
+            <div class="street vertical" style="left: 50%;"></div>
+            <div class="street vertical" style="left: 75%;"></div>
+
+            <!-- Mobile-optimized Karaoke Buildings -->
+            <div class="building karaoke" id="building1" style="left: 5%; top: 5%; width: 18%; height: 8%;">
+                🎤 Big Echo
+                <div class="neon-sign" style="top: -15px; left: 10px;">KARAOKE</div>
+            </div>
+            <div class="building karaoke" id="building2" style="left: 30%; top: 5%; width: 18%; height: 8%;">
+                🎌 Harajuku
+                <div class="neon-sign" style="top: -15px; left: 15px;">24/7</div>
+            </div>
+            <div class="building karaoke" id="building3" style="left: 55%; top: 5%; width: 18%; height: 8%;">
+                🤖 Robot
+                <div class="neon-sign" style="top: -15px; left: 20px;">SHOW</div>
+            </div>
+            <div class="building karaoke" id="building4" style="left: 80%; top: 5%; width: 18%; height: 8%;">
+                🏮 Nomiya
+                <div class="neon-sign" style="top: -15px; left: 10px;">古い</div>
+            </div>
+            <div class="building karaoke" id="building5" style="left: 5%; top: 20%; width: 18%; height: 8%;">
+                💎 Luxury
+                <div class="neon-sign" style="top: -15px; left: 15px;">VIP</div>
+            </div>
+            <div class="building karaoke" id="building6" style="left: 30%; top: 20%; width: 18%; height: 8%;">
+                🕳️ Secret
+                <div class="neon-sign" style="top: -15px; left: 10px;">HIDDEN</div>
+            </div>
+
+            <!-- Regular Buildings -->
+            <div class="building" style="left: 55%; top: 20%; width: 15%; height: 6%;">🏢 Office</div>
+            <div class="building" style="left: 75%; top: 20%; width: 15%; height: 6%;">🏪 Store</div>
+            <div class="building" style="left: 5%; top: 45%; width: 15%; height: 6%;">🍜 Ramen</div>
+            <div class="building" style="left: 25%; top: 45%; width: 15%; height: 6%;">🏬 Mall</div>
+
+            <!-- Mobile-optimized NPCs -->
+            <div class="npc" id="npc1" style="left: 15%; top: 32%;">👨‍💼</div>
+            <div class="npc" id="npc2" style="left: 45%; top: 55%;">👩‍🎤</div>
+            <div class="npc" id="npc3" style="left: 70%; top: 32%;">👴</div>
+            <div class="npc" id="npc4" style="left: 35%; top: 17%;">👯‍♀️</div>
+            <div class="npc" id="npc5" style="left: 60%; top: 55%;">🧑‍🎨</div>
+
+            <!-- Player Character -->
+            <div class="character" id="player" style="left: 10%; top: 35%;">👺✨</div>
+        </div>
+
+        <!-- Mobile Controls -->
+        <div class="mobile-controls">
+            <div class="dpad">
+                <button class="dpad-button dpad-up" id="moveUp">↑</button>
+                <button class="dpad-button dpad-down" id="moveDown">↓</button>
+                <button class="dpad-button dpad-left" id="moveLeft">←</button>
+                <button class="dpad-button dpad-right" id="moveRight">→</button>
+            </div>
+            <div class="action-buttons">
+                <button class="action-button" id="interactBtn">💬</button>
+                <button class="action-button" id="menuBtn">⚙️</button>
+            </div>
+        </div>
+
+        <!-- Dialogue System -->
+        <div class="dialogue-box" id="dialogueBox">
+            <div class="dialogue-speaker" id="dialogueSpeaker"></div>
+            <div class="dialogue-text" id="dialogueText"></div>
+            <div class="dialogue-options" id="dialogueOptions"></div>
+        </div>
+
+        <!-- Mini-game -->
+        <div class="mini-game" id="miniGame">
+            <h3>🎤 Karaoke Challenge! 🎤</h3>
+            <p>Tap the rhythm buttons when they light up!</p>
+            <div style="margin: 15px 0;">
+                <button class="rhythm-button" id="rhythmBtn1">🎵</button>
+                <button class="rhythm-button" id="rhythmBtn2">🎶</button>
+                <button class="rhythm-button" id="rhythmBtn3">🎼</button>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 0%;"></div>
+            </div>
+            <div id="miniGameScore">Score: 0</div>
+            <button class="dialogue-option" onclick="closeMiniGame()">Finish Song</button>
+        </div>
+    </div>
+
+    <script>
+        // Game State
+        let gameState = {
+            happiness: 50,
+            skill: 30,
+            reputation: 25,
+            playerX: 0.1, // Using percentages for mobile responsiveness
+            playerY: 0.35,
+            inDialogue: false,
+            visitedBuildings: [],
+            isMoving: false,
+            currentDirection: null
+        };
+
+        // Mobile-specific variables
+        let screenWidth = window.innerWidth;
+        let screenHeight = window.innerHeight;
+        let vibrationSupported = 'vibrate' in navigator;
+
+        // Show vibration support indicator
+        if (vibrationSupported) {
+            document.getElementById('vibrationSupport').style.display = 'block';
+            setTimeout(() => {
+                document.getElementById('vibrationSupport').style.display = 'none';
+            }, 3000);
+        }
+
+        // NPC Data (same as before but optimized for mobile)
+        const npcs = {
+            npc1: {
+                name: "Salaryman Tanaka",
+                emoji: "👨‍💼",
+                dialogues: [
+                    {
+                        text: "A goblin! How unusual! Big Echo is reliable and has great song selection for beginners.",
+                        options: [
+                            { text: "Thanks!", effect: { happiness: 5 } },
+                            { text: "Your favorite song?", effect: { skill: 3 } }
+                        ]
+                    }
+                ]
+            },
+            npc2: {
+                name: "Singer Yuki",
+                emoji: "👩‍🎤",
+                dialogues: [
+                    {
+                        text: "Your style is perfect for entertainment! Try the Underground Secret Bar if you have serious skills.",
+                        options: [
+                            { text: "I'm ready!", effect: { reputation: 10 } },
+                            { text: "Need more practice", effect: { skill: 5 } }
+                        ]
+                    }
+                ]
+            },
+            npc3: {
+                name: "Master Yamamoto",
+                emoji: "👴",
+                dialogues: [
+                    {
+                        text: "Karaoke is about heart, not just voice. Visit Traditional Nomiya to learn true karaoke spirit.",
+                        options: [
+                            { text: "Teach me, master!", effect: { skill: 8, happiness: 3 } },
+                            { text: "I prefer modern", effect: { reputation: 5 } }
+                        ]
+                    }
+                ]
+            },
+            npc4: {
+                name: "Harajuku Girls",
+                emoji: "👯‍♀️",
+                dialogues: [
+                    {
+                        text: "OMG, you're so kawaii! Come to Karaoke-kan with us - it's the trendiest spot!",
+                        options: [
+                            { text: "Let's go together!", effect: { happiness: 12, reputation: 8 } },
+                            { text: "Maybe later", effect: { happiness: 3 } }
+                        ]
+                    }
+                ]
+            },
+            npc5: {
+                name: "Artist Kenji",
+                emoji: "🧑‍🎨",
+                dialogues: [
+                    {
+                        text: "Your aesthetic is avant-garde! Perfect for Robot Restaurant - they love unique performers.",
+                        options: [
+                            { text: "Sounds perfect!", effect: { reputation: 15, happiness: 8 } },
+                            { text: "Still learning", effect: { skill: 7 } }
+                        ]
+                    }
+                ]
+            }
+        };
+
+        // Building Data
+        const buildings = {
+            building1: {
+                name: "Big Echo Shibuya",
+                description: "The most popular karaoke chain!",
+                effects: { happiness: 15, skill: 10, reputation: 8 }
+            },
+            building2: {
+                name: "Karaoke-kan Harajuku", 
+                description: "Trendy spot for fashionable youth!",
+                effects: { happiness: 18, skill: 12, reputation: 15 }
+            },
+            building3: {
+                name: "Robot Restaurant",
+                description: "Spectacular shows with karaoke!",
+                effects: { happiness: 25, skill: 5, reputation: 20 }
+            },
+            building4: {
+                name: "Traditional Nomiya",
+                description: "Authentic Japanese karaoke!",
+                effects: { happiness: 12, skill: 20, reputation: 18 }
+            },
+            building5: {
+                name: "Luxury Private Room",
+                description: "High-end Ginza experience!",
+                effects: { happiness: 20, skill: 15, reputation: 12 }
+            },
+            building6: {
+                name: "Underground Secret Bar",
+                description: "Hidden gem for experts!",
+                effects: { happiness: 30, skill: 25, reputation: 35 }
+            }
+        };
+
+        // Mobile Touch Controls
+        function setupMobileControls() {
+            const moveButtons = {
+                moveUp: () => movePlayer(0, -0.02),
+                moveDown: () => movePlayer(0, 0.02),
+                moveLeft: () => movePlayer(-0.02, 0),
+                moveRight: () => movePlayer(0.02, 0)
+            };
+
+            Object.keys(moveButtons).forEach(buttonId => {
+                const button = document.getElementById(buttonId);
+                
+                // Touch start
+                button.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    gameState.isMoving = true;
+                    gameState.currentDirection = buttonId;
+                    if (vibrationSupported) navigator.vibrate(10);
+                    
+                    // Start continuous movement
+                    gameState.moveInterval = setInterval(() => {
+                        if (gameState.isMoving && !gameState.inDialogue) {
+                            moveButtons[buttonId]();
+                        }
+                    }, 50);
+                });
+                
+                // Touch end
+                button.addEventListener('touchend', (e) => {
+                    e.preventDefault();
+                    gameState.isMoving = false;
+                    gameState.currentDirection = null;
+                    if (gameState.moveInterval) {
+                        clearInterval(gameState.moveInterval);
+                    }
+                });
+
+                // Mouse events for desktop testing
+                button.addEventListener('mousedown', (e) => {
+                    e.preventDefault();
+                    gameState.isMoving = true;
+                    gameState.moveInterval = setInterval(() => {
+                        if (gameState.isMoving && !gameState.inDialogue) {
+                            moveButtons[buttonId]();
+                        }
+                    }, 50);
+                });
+                
+                button.addEventListener('mouseup', (e) => {
+                    e.preventDefault();
+                    gameState.isMoving = false;
+                    if (gameState.moveInterval) {
+                        clearInterval(gameState.moveInterval);
+                    }
+                });
+            });
+
+            // Interact button
+            document.getElementById('interactBtn').addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (vibrationSupported) navigator.vibrate(20);
+                checkInteractions();
+            });
+
+            document.getElementById('interactBtn').addEventListener('click', checkInteractions);
+
+            // Menu button (future expansion)
+            document.getElementById('menuBtn').addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (vibrationSupported) navigator.vibrate(15);
+                // Could add settings menu here
+            });
+        }
+
+        function movePlayer(deltaX, deltaY) {
+            if (gameState.inDialogue) return;
+            
+            gameState.playerX = Math.max(0.05, Math.min(0.95, gameState.playerX + deltaX));
+            gameState.playerY = Math.max(0.05, Math.min(0.85, gameState.playerY + deltaY));
+            
+            updatePlayerPosition();
+            checkProximity();
+        }
+
+        function updatePlayerPosition() {
+            const player = document.getElementById('player');
+            player.style.left = (gameState.playerX * 100) + '%';
+            player.style.top = (gameState.playerY * 100) + '%';
+        }
+
+        // Proximity Detection (adapted for percentage-based positioning)
+        function checkProximity() {
+            const playerRect = {
+                x: gameState.playerX,
+                y: gameState.playerY,
+                width: 0.03,
+                height: 0.04
+            };
+            
+            // Check NPCs
+            Object.keys(npcs).forEach(npcId => {
+                const npc = document.getElementById(npcId);
+                const npcStyle = window.getComputedStyle(npc);
+                const npcRect = {
+                    x: parseFloat(npcStyle.left) / screenWidth,
+                    y: parseFloat(npcStyle.top) / screenHeight,
+                    width: 0.035,
+                    height: 0.04
+                };
+                
+                if (isNear(playerRect, npcRect, 0.08)) {
+                    showInteractionPrompt(npc, "💬 Tap to talk");
+                } else {
+                    hideInteractionPrompt(npc);
+                }
+            });
+            
+            // Check Buildings
+            Object.keys(buildings).forEach(buildingId => {
+                const building = document.getElementById(buildingId);
+                const buildingStyle = window.getComputedStyle(building);
+                const buildingRect = {
+                    x: parseFloat(buildingStyle.left) / screenWidth,
+                    y: parseFloat(buildingStyle.top) / screenHeight,
+                    width: parseFloat(buildingStyle.width) / screenWidth,
+                    height: parseFloat(buildingStyle.height) / screenHeight
+                };
+                
+                if (isNear(playerRect, buildingRect, 0.12)) {
+                    showInteractionPrompt(building, "🎤 Tap to enter");
+                } else {
+                    hideInteractionPrompt(building);
+                }
+            });
+        }
+
+        function isNear(rect1, rect2, distance) {
+            const centerX1 = rect1.x + rect1.width / 2;
+            const centerY1 = rect1.y + rect1.height / 2;
+            const centerX2 = rect2.x + rect2.width / 2;
+            const centerY2 = rect2.y + rect2.height / 2;
+            
+            const dist = Math.sqrt((centerX1 - centerX2) ** 2 + (centerY1 - centerY2) ** 2);
+            return dist < distance;
+        }
+
+        function showInteractionPrompt(element, text) {
+            let prompt = element.querySelector('.interaction-prompt');
+            if (!prompt) {
+                prompt = document.createElement('div');
+                prompt.className = 'interaction-prompt';
+                prompt.textContent = text;
+                prompt.style.top = '-20px';
+                prompt.style.left = '50%';
+                element.appendChild(prompt);
+            }
+        }
+
+        function hideInteractionPrompt(element) {
+            const prompt = element.querySelector('.interaction-prompt');
+            if (prompt) {
+                prompt.remove();
+            }
+        }
+
+        // Interaction System
+        function checkInteractions() {
+            const playerRect = {
+                x: gameState.playerX,
+                y: gameState.playerY,
+                width: 0.03,
+                height: 0.04
+            };
+            
+            // Check NPC interactions
+            Object.keys(npcs).forEach(npcId => {
+                const npc = document.getElementById(npcId);
+                const npcStyle = window.getComputedStyle(npc);
+                const npcRect = {
+                    x: parseFloat(npcStyle.left) / screenWidth,
+                    y: parseFloat(npcStyle.top) / screenHeight,
+                    width: 0.035,
+                    height: 0.04
+                };
+                
+                if (isNear(playerRect, npcRect, 0.08)) {
+                    startDialogue(npcId);
+                    if (vibrationSupported) navigator.vibrate(30);
+                    return;
+                }
+            });
+            
+            // Check building interactions
+            Object.keys(buildings).forEach(buildingId => {
+                const building = document.getElementById(buildingId);
+                const buildingStyle = window.getComputedStyle(building);
+                const buildingRect = {
+                    x: parseFloat(buildingStyle.left) / screenWidth,
+                    y: parseFloat(buildingStyle.top) / screenHeight,
+                    width: parseFloat(buildingStyle.width) / screenWidth,
+                    height: parseFloat(buildingStyle.height) / screenHeight
+                };
+                
+                if (isNear(playerRect, buildingRect, 0.12)) {
+                    enterBuilding(buildingId);
+                    if (vibrationSupported) navigator.vibrate(50);
+                    return;
+                }
+            });
+        }
+
+        // Dialogue System
+        function startDialogue(npcId) {
+            if (gameState.inDialogue) return;
+            
+            gameState.inDialogue = true;
+            const npc = npcs[npcId];
+            const dialogue = npc.dialogues[0];
+            
+            document.getElementById('dialogueSpeaker').textContent = npc.name;
+            document.getElementById('dialogueText').textContent = dialogue.text;
+            
+            const optionsContainer = document.getElementById('dialogueOptions');
+            optionsContainer.innerHTML = '';
+            
+            dialogue.options.forEach(option => {
+                const button = document.createElement('button');
+                button.className = 'dialogue-option';
+                button.textContent = option.text;
+                button.addEventListener('touchstart', () => {
+                    if (vibrationSupported) navigator.vibrate(20);
+                });
+                button.onclick = () => chooseDialogueOption(option.effect);
+                optionsContainer.appendChild(button);
+            });
+            
+            document.getElementById('dialogueBox').style.display = 'block';
+        }
+
+        function chooseDialogueOption(effects) {
+            Object.keys(effects).forEach(stat => {
+                gameState[stat] += effects[stat];
+                gameState[stat] = Math.max(0, Math.min(100, gameState[stat]));
+            });
+            
+            updateStats();
+            closeDialogue();
+        }
+
+        function closeDialogue() {
+            gameState.inDialogue = false;
+            document.getElementById('dialogueBox').style.display = 'none';
+        }
+
+        // Building System
+        function enterBuilding(buildingId) {
+            if (gameState.visitedBuildings.includes(buildingId)) {
+                startMiniGame(buildingId);
+            } else {
+                const building = buildings[buildingId];
+                gameState.visitedBuildings.push(buildingId);
+                
+                Object.keys(building.effects).forEach(stat => {
+                    gameState[stat] += building.effects[stat];
+                    gameState[stat] = Math.max(0, Math.min(100, gameState[stat]));
+                });
+                
+                updateStats();
+                startMiniGame(buildingId);
+            }
+        }
+
+        // Mini-game System
+        let miniGameData = {
+            score: 0,
+            sequence: [],
+            playerSequence: [],
+            currentButton: 0,
+            active: false
+        };
+
+        function startMiniGame(buildingId) {
+            gameState.inDialogue = true;
+            document.getElementById('miniGame').style.display = 'block';
+            
+            miniGameData.score = 0;
+            miniGameData.sequence = [];
+            miniGameData.playerSequence = [];
+            miniGameData.active = true;
+            
+            // Generate random sequence
+            for (let i = 0; i < 6; i++) {
+                miniGameData.sequence.push(Math.floor(Math.random() * 3) + 1);
+            }
+            
+            startRhythmSequence();
+        }
+
+        function startRhythmSequence() {
+            let index = 0;
+            const interval = setInterval(() => {
+                if (index >= miniGameData.sequence.length) {
+                    clearInterval(interval);
+                    return;
+                }
+                
+                const buttonId = `rhythmBtn${miniGameData.sequence[index]}`;
+                const button = document.getElementById(buttonId);
+                
+                button.style.boxShadow = '0 0 15px #ffd93d';
+                button.style.transform = 'scale(1.1)';
+                
+                if (vibrationSupported) navigator.vibrate(15);
+                
+                setTimeout(() => {
+                    button.style.boxShadow = '';
+                    button.style.transform = '';
+                }, 400);
+                
+                index++;
+            }, 700);
+        }
+
+        // Rhythm game buttons
+        function setupRhythmButtons() {
+            document.getElementById('rhythmBtn1').addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (vibrationSupported) navigator.vibrate(20);
+                checkRhythm(1);
+            });
+            
+            document.getElementById('rhythmBtn2').addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (vibrationSupported) navigator.vibrate(20);
+                checkRhythm(2);
+            });
+            
+            document.getElementById('rhythmBtn3').addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (vibrationSupported) navigator.vibrate(20);
+                checkRhythm(3);
+            });
+
+            // Click events for desktop
+            document.getElementById('rhythmBtn1').onclick = () => checkRhythm(1);
+            document.getElementById('rhythmBtn2').onclick = () => checkRhythm(2);
+            document.getElementById('rhythmBtn3').onclick = () => checkRhythm(3);
+        }
+
+        function checkRhythm(buttonNum) {
+            if (!miniGameData.active) return;
+            
+            miniGameData.playerSequence.push(buttonNum);
+            
+            if (buttonNum === miniGameData.sequence[miniGameData.playerSequence.length - 1]) {
+                miniGameData.score += 10;
+                
+                if (miniGameData.playerSequence.length === miniGameData.sequence.length) {
+                    // Perfect sequence!
+                    gameState.skill += 15;
+                    gameState.happiness += 10;
+                    gameState.reputation += 12;
+                    if (vibrationSupported) navigator.vibrate([100, 50, 100]);
+                    updateStats();
+                } else {
+                    if (vibrationSupported) navigator.vibrate(25);
+                }
+            } else {
+                // Wrong button
+                gameState.skill += 3;
+                if (vibrationSupported) navigator.vibrate([200]);
+            }
+            
+            const progress = (miniGameData.playerSequence.length / miniGameData.sequence.length) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+            document.getElementById('miniGameScore').textContent = `Score: ${miniGameData.score}`;
+        }
+
+        function closeMiniGame() {
+            gameState.inDialogue = false;
+            document.getElementById('miniGame').style.display = 'none';
+            miniGameData.active = false;
+            updateStats();
+        }
+
+        // Stats System
+        function updateStats() {
+            document.getElementById('happiness').textContent = `❤️ ${gameState.happiness}`;
+            document.getElementById('skill').textContent = `🎵 ${gameState.skill}`;
+            document.getElementById('reputation').textContent = `⭐ ${gameState.reputation}`;
+        }
+
+        // Touch interactions for NPCs and buildings
+        function setupTouchInteractions() {
+            Object.keys(npcs).forEach(npcId => {
+                document.getElementById(npcId).addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    if (vibrationSupported) navigator.vibrate(30);
+                    startDialogue(npcId);
+                });
+                document.getElementById(npcId).onclick = () => startDialogue(npcId);
+            });
+
+            Object.keys(buildings).forEach(buildingId => {
+                document.getElementById(buildingId).addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    if (vibrationSupported) navigator.vibrate(50);
+                    enterBuilding(buildingId);
+                });
+                document.getElementById(buildingId).onclick = () => enterBuilding(buildingId);
+            });
+        }
+
+        // Handle screen orientation changes
+        function handleResize() {
+            screenWidth = window.innerWidth;
+            screenHeight = window.innerHeight;
+            updatePlayerPosition();
+        }
+
+        // Prevent default touch behaviors
+        function preventDefaultTouch() {
+            document.addEventListener('touchstart', (e) => {
+                // Only prevent default on game elements
+                if (e.target.closest('.mobile-controls') || 
+                    e.target.closest('.dialogue-box') || 
+                    e.target.closest('.mini-game')) {
+                    // Let these elements handle their own touch events
+                } else {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+
+            document.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+            }, { passive: false });
+
+            // Prevent pull-to-refresh
+            document.body.addEventListener('touchstart', (e) => {
+                if (e.touches.length > 1) {
+                    e.preventDefault();
+                }
+            });
+
+            document.body.addEventListener('touchend', (e) => {
+                if (e.touches.length > 0) {
+                    e.preventDefault();
+                }
+            });
+
+            document.body.addEventListener('touchmove', (e) => {
+                if (e.scale !== 1) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+        }
+
+        // Initialize the game
+        function initGame() {
+            updateStats();
+            updatePlayerPosition();
+            setupMobileControls();
+            setupRhythmButtons();
+            setupTouchInteractions();
+            preventDefaultTouch();
+            
+            window.addEventListener('resize', handleResize);
+            window.addEventListener('orientationchange', () => {
+                setTimeout(handleResize, 500);
+            });
+
+            // Hide address bar on mobile browsers
+            setTimeout(() => {
+                window.scrollTo(0, 1);
+            }, 100);
+        }
+
+        // Start the game when page loads
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initGame);
+        } else {
+            initGame();
+        }
+
+        // Service Worker registration for PWA (optional)
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js').catch(() => {
+                // Service worker not available, that's okay
+            });
+        }
+    </script>
+</body>
+</html>
